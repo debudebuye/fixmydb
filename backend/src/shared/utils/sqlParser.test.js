@@ -58,6 +58,59 @@ describe('parseSQLSchema', () => {
     const result = parseSQLSchema(sql);
     expect(result.tables).toHaveLength(1);
   });
+
+  it('parses multiple CREATE TABLEs on the same line', () => {
+    const sql = `CREATE TABLE users (id SERIAL PRIMARY KEY, email VARCHAR(255) NOT NULL); CREATE TABLE posts (id SERIAL PRIMARY KEY, user_id INT, FOREIGN KEY (user_id) REFERENCES users(id));`;
+
+    const result = parseSQLSchema(sql);
+    expect(result.tables.map(t => t.name)).toEqual(['users', 'posts']);
+    expect(result.relationships).toHaveLength(1);
+    expect(result.relationships[0]).toMatchObject({
+      from: 'posts',
+      fromColumn: 'user_id',
+      to: 'users',
+      toColumn: 'id',
+    });
+  });
+
+  it('handles block comments before and between statements', () => {
+    const sql = `/* schema dump */
+CREATE TABLE users (id SERIAL PRIMARY KEY, email VARCHAR(255));
+-- comments between tables are fine too
+CREATE TABLE posts (id SERIAL PRIMARY KEY, user_id INT, FOREIGN KEY (user_id) REFERENCES users(id));`;
+
+    const result = parseSQLSchema(sql);
+    expect(result.tables.map(t => t.name)).toEqual(['users', 'posts']);
+    expect(result.relationships).toHaveLength(1);
+  });
+
+  it('handles trailing comments after a statement semicolon', () => {
+    const sql = `CREATE TABLE users (id SERIAL PRIMARY KEY); -- users table
+CREATE TABLE posts (id SERIAL PRIMARY KEY, user_id INT REFERENCES users(id)); -- posts table`;
+
+    const result = parseSQLSchema(sql);
+    expect(result.tables.map(t => t.name)).toEqual(['users', 'posts']);
+    expect(result.relationships).toHaveLength(1);
+  });
+
+  it('does not split statements on semicolons inside string literals', () => {
+    const sql = `CREATE TABLE t1 (id INT PRIMARY KEY, label VARCHAR(50) DEFAULT 'x;y');
+CREATE TABLE t2 (id INT PRIMARY KEY, t1_id INT REFERENCES t1(id));`;
+
+    const result = parseSQLSchema(sql);
+    expect(result.tables.map(t => t.name)).toEqual(['t1', 't2']);
+    expect(result.relationships).toHaveLength(1);
+  });
+
+  it('handles quoted table references', () => {
+    const sql = `CREATE TABLE "Users" (id SERIAL PRIMARY KEY);
+CREATE TABLE posts (id SERIAL PRIMARY KEY, "userId" INT REFERENCES "Users"(id));`;
+
+    const result = parseSQLSchema(sql);
+    expect(result.tables.map(t => t.name)).toEqual(['Users', 'posts']);
+    expect(result.relationships).toHaveLength(1);
+    expect(result.relationships[0]).toMatchObject({ to: 'Users' });
+  });
 });
 
 describe('parseCreateTable', () => {

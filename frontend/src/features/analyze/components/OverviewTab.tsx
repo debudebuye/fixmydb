@@ -2,6 +2,7 @@ import { AlertCircle, CheckCircle2, Lightbulb, TrendingUp, Sparkles } from 'luci
 import HealthScore from '../../../shared/components/HealthScore';
 import AnimatedCounter from '../../../shared/components/AnimatedCounter';
 import IssueBadge from '../../../shared/components/IssueBadge';
+import AnalysisVersionNotice from '../../../shared/components/AnalysisVersionNotice';
 import type { AnalysisResult } from '../../../shared/types/schema';
 
 const Row = ({ children }: { children: React.ReactNode }) => (
@@ -38,6 +39,8 @@ export default function OverviewTab({ result }: { result: AnalysisResult }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <AnalysisVersionNotice />
+
       {/* Top row */}
       <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: 12, alignItems: 'start' }}>
         <HealthScore score={healthScore} />

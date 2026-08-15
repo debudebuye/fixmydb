@@ -1,5 +1,5 @@
 function manualParseCreateTable(stmt) {
-  const tableNameMatch = stmt.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?(\w+)["`]?\s*\(/i);
+  const tableNameMatch = stmt.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?([\w.]+)["`]?\s*\(/i);
   if (!tableNameMatch) return null;
 
   const tableName = tableNameMatch[1];
@@ -35,7 +35,7 @@ function manualParseCreateTable(stmt) {
     }
 
     if (upper.startsWith('FOREIGN KEY') || upper.startsWith('CONSTRAINT')) {
-      const fkMatch = trimmed.match(/FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+["`]?(\w+)["`]?\s*\(([^)]+)\)/i);
+      const fkMatch = trimmed.match(/FOREIGN\s+KEY\s*\(([^)]+)\)\s*REFERENCES\s+["`]?([\w.]+)["`]?\s*\(([^)]+)\)/i);
       if (fkMatch) {
         foreignKeys.push({
           column: fkMatch[1].trim().replace(/["`]/g, ''),
@@ -85,7 +85,7 @@ function manualParseCreateTable(stmt) {
       primaryKeys.push(col.name);
     }
 
-    const refMatch = trimmed.match(/REFERENCES\s+["`]?(\w+)["`]?\s*\(([^)]+)\)/i);
+    const refMatch = trimmed.match(/REFERENCES\s+["`]?([\w.]+)["`]?\s*\(([^)]+)\)/i);
     if (refMatch) {
       col.references = { table: refMatch[1], column: refMatch[2].trim().replace(/["`]/g, '') };
       foreignKeys.push({ column: col.name, references: col.references });
@@ -122,7 +122,7 @@ function splitColumnDefinitions(content) {
 }
 
 function extractTableName(stmt) {
-  const m = stmt.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?(\w+)["`]?/i);
+  const m = stmt.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?([\w.]+)["`]?/i);
   return m ? m[1] : null;
 }
 

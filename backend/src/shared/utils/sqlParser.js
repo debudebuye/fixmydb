@@ -7,28 +7,22 @@ function parseSQLSchema(sql) {
   const tables = [];
   const relationships = [];
 
-  const statements = sql
-    .split(/;\s*\n|;\s*$/)
-    .map(s => s.trim())
-    .map(stripLeadingComments)
-    .filter(s => s.length > 0 && /^CREATE\s+TABLE/i.test(s));
+  const statements = extractCreateTableStatements(stripComments(sql));
 
   for (const stmt of statements) {
-    try {
-      const table = parseCreateTable(stmt + ';');
-      if (table) {
-        tables.push(table);
-      }
-    } catch {
-      const table = manualParseCreateTable(stmt);
-      if (table) tables.push(table);
-    }
-  }
+    const cleaned = stmt.trim();
+    if (!/^CREATE\s+TABLE/i.test(cleaned)) continue;
 
-  function stripLeadingComments(statement) {
-    return statement
-      .replace(/^(?:\s*--.*(?:\r?\n|$))+/g, '')
-      .trim();
+    let table = null;
+    try {
+      table = parseCreateTable(cleaned + ';');
+    } catch {
+      table = null;
+    }
+    if (!table) {
+      table = manualParseCreateTable(cleaned);
+    }
+    if (table) tables.push(table);
   }
 
   for (const table of tables) {
@@ -44,6 +38,113 @@ function parseSQLSchema(sql) {
   }
 
   return { tables, relationships };
+}
+
+function extractCreateTableStatements(sql) {
+  const statements = [];
+  const re = /CREATE\s+TABLE\b/gi;
+  let match;
+  while ((match = re.exec(sql)) !== null) {
+    const openIdx = sql.indexOf('(', match.index);
+    if (openIdx === -1) {
+      re.lastIndex = match.index + 1;
+      continue;
+    }
+    const endIdx = findMatchingParen(sql, openIdx);
+    if (endIdx === -1) {
+      re.lastIndex = match.index + 1;
+      continue;
+    }
+    statements.push(sql.slice(match.index, endIdx + 1));
+    re.lastIndex = endIdx + 1;
+  }
+  return statements;
+}
+
+function findMatchingParen(sql, openIdx) {
+  let depth = 0;
+  let quote = null;
+  let i = openIdx;
+  while (i < sql.length) {
+    const ch = sql[i];
+    const next = sql[i + 1];
+    if (quote) {
+      if (ch === quote) {
+        if (next === quote) {
+          i += 2;
+          continue;
+        }
+        quote = null;
+      }
+      i++;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      i++;
+      continue;
+    }
+    if (ch === '-' && next === '-') {
+      while (i < sql.length && sql[i] !== '\n') i++;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < sql.length && !(sql[i] === '*' && sql[i + 1] === '/')) i++;
+      i += 2;
+      continue;
+    }
+    if (ch === '(') {
+      depth++;
+    } else if (ch === ')') {
+      depth--;
+      if (depth === 0) return i;
+    }
+    i++;
+  }
+  return -1;
+}
+
+function stripComments(sql) {
+  let out = '';
+  let i = 0;
+  let quote = null;
+  while (i < sql.length) {
+    const ch = sql[i];
+    const next = sql[i + 1];
+    if (quote) {
+      out += ch;
+      if (ch === quote) {
+        if (next === quote) {
+          out += next;
+          i += 2;
+          continue;
+        }
+        quote = null;
+      }
+      i++;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      out += ch;
+      i++;
+      continue;
+    }
+    if (ch === '-' && next === '-') {
+      while (i < sql.length && sql[i] !== '\n') i++;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < sql.length && !(sql[i] === '*' && sql[i + 1] === '/')) i++;
+      i += 2;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
 }
 
 function formatExpression(expr) {

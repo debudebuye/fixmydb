@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Zap, Copy, Check, AlertCircle } from 'lucide-react';
+import AnalysisVersionNotice from '../../../shared/components/AnalysisVersionNotice';
 import type { Recommendation } from '../../../shared/types/schema';
 
 export default function IndexesTab({ recommendations }: { recommendations: Recommendation[] }) {
@@ -16,10 +17,13 @@ export default function IndexesTab({ recommendations }: { recommendations: Recom
   };
 
   if (!recommendations.length) return (
-    <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
-      <Zap size={28} color="#f59e0b" style={{ margin: '0 auto 10px', opacity: 0.5 }} />
-      <p style={{ fontSize: 14, color: '#f59e0b' }}>No index recommendations</p>
-      <p style={{ fontSize: 12, marginTop: 4 }}>Your schema has good index coverage</p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <AnalysisVersionNotice />
+      <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
+        <Zap size={28} color="#f59e0b" style={{ margin: '0 auto 10px', opacity: 0.5 }} />
+        <p style={{ fontSize: 14, color: '#f59e0b' }}>No index recommendations</p>
+        <p style={{ fontSize: 12, marginTop: 4 }}>Your schema has good index coverage</p>
+      </div>
     </div>
   );
 
@@ -28,6 +32,8 @@ export default function IndexesTab({ recommendations }: { recommendations: Recom
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <AnalysisVersionNotice />
+
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: 8 }}>

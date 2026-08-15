@@ -90,33 +90,63 @@ async function trackDownload(deviceId, type = 'sql') {
   }
 }
 
+// Supabase REST caps every request at 1000 rows, so paging is required for exact counts.
+const PAGE_SIZE = 1000;
+
+async function fetchAll(query) {
+  const rows = [];
+  let from = 0;
+  for (;;) {
+    const { data, error } = await query.range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+  return rows;
+}
+
 async function getStats() {
-  const [analysesResult, downloadsResult] = await Promise.all([
-    client.from('analyses').select('analyses_id, device_id, created_at').order('created_at', { ascending: false }),
-    client.from('downloads').select('device_id').eq('type', 'desktop-app'),
+  const [countResult, recentResult] = await Promise.all([
+    client.from('analyses').select('analyses_id', { count: 'exact', head: true }),
+    client.from('analyses')
+      .select('analyses_id, device_id, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100),
   ]);
 
-  if (analysesResult.error) {
-    logger.error('Supabase stats fetch error (analyses)', { err: analysesResult.error.message, code: analysesResult.error.code });
+  if (countResult.error) {
+    logger.error('Supabase stats fetch error (analyses)', { err: countResult.error.message, code: countResult.error.code });
     return { totalUsers: 0, totalSchemasProcessed: 0, totalDownloads: 0, recentAnalyses: [] };
   }
 
-  if (downloadsResult.error) {
+  const uniqueDevices = new Set();
+  const uniqueDownloaders = new Set();
+
+  try {
+    const deviceRows = await fetchAll(client.from('analyses').select('device_id'));
+    for (const row of deviceRows) if (row.device_id) uniqueDevices.add(row.device_id);
+  } catch (err) {
+    logger.error('Supabase stats fetch error (users)', { err: err.message });
+  }
+
+  try {
+    const downloadRows = await fetchAll(client.from('downloads').select('device_id').eq('type', 'desktop-app'));
+    for (const row of downloadRows) if (row.device_id) uniqueDownloaders.add(row.device_id);
+  } catch (err) {
     logger.error('Supabase stats fetch error (downloads) — table may be missing. Run supabase-migration.sql', {
-      err: downloadsResult.error.message,
-      code: downloadsResult.error.code,
+      err: err.message,
+      code: err.code,
       file: 'backend/src/database/supabase-migration.sql',
     });
   }
 
-  const data = analysesResult.data || [];
-  const uniqueDevices = new Set(data.filter(r => r.device_id).map(r => r.device_id));
-  const uniqueDownloaders = new Set((downloadsResult.data || []).filter(r => r.device_id).map(r => r.device_id));
   return {
     totalUsers: uniqueDevices.size,
-    totalSchemasProcessed: data.length,
-    totalDownloads: downloadsResult.error ? 0 : uniqueDownloaders.size,
-    recentAnalyses: data.map(row => ({
+    totalSchemasProcessed: countResult.count ?? 0,
+    totalDownloads: uniqueDownloaders.size,
+    recentAnalyses: (recentResult.data || []).map(row => ({
       analysesId: row.analyses_id,
       deviceId: row.device_id,
       createdAt: row.created_at,
