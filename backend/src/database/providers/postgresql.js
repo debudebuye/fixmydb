@@ -19,8 +19,8 @@ async function query(sql, params = []) {
   return { rows: result.rows };
 }
 
-async function getHistory() {
-  const { rows } = await pool.query('SELECT * FROM history ORDER BY timestamp DESC');
+async function getHistory(deviceId) {
+  const { rows } = await pool.query('SELECT * FROM history WHERE "deviceId" = $1 ORDER BY timestamp DESC', [deviceId]);
   return rows.map(row => {
     if (row.fullResult && typeof row.fullResult === 'string') {
       try { row.fullResult = JSON.parse(row.fullResult); } catch { /* ignore */ }
@@ -42,8 +42,8 @@ async function addHistory(entry) {
   );
 }
 
-async function clearHistory() {
-  await pool.query('DELETE FROM history');
+async function clearHistory(deviceId) {
+  await pool.query('DELETE FROM history WHERE "deviceId" = $1', [deviceId]);
 }
 
 async function trackAnalysis(deviceId) {

@@ -31,10 +31,11 @@ async function query(_sql, _params = []) {
   return { rows: [] };
 }
 
-async function getHistory() {
+async function getHistory(deviceId) {
   const { data, error } = await client
     .from('history')
     .select('*')
+    .eq('deviceId', deviceId)
     .order('timestamp', { ascending: false });
 
   if (error) {
@@ -59,8 +60,8 @@ async function addHistory(entry) {
   if (error) logger.error('Supabase history insert error', { err: error.message });
 }
 
-async function clearHistory() {
-  const { error } = await client.from('history').delete().neq('id', '');
+async function clearHistory(deviceId) {
+  const { error } = await client.from('history').delete().eq('deviceId', deviceId);
   if (error) logger.error('Supabase history clear error', { err: error.message });
 }
 

@@ -3,6 +3,7 @@ const { sendError } = require('./response');
 
 // Only dialects the SQL generator can actually output. MariaDB uses MySQL syntax.
 const ALLOWED_DIALECTS = ['postgresql', 'mysql', 'mariadb'];
+const DEVICE_ID_PATTERN = /^[A-Za-z0-9-]{8,128}$/;
 const ALLOWED_MODES = ['system', 'strict', 'relaxed'];
 
 const dialectMsg = `Invalid dialect. Allowed: ${ALLOWED_DIALECTS.join(', ')}`;
@@ -36,7 +37,6 @@ const schemas = {
     sqlPreview: z.string().max(1000).optional(),
     dialect: z.string().refine(v => !v || ALLOWED_DIALECTS.includes(v), dialectMsg).optional(),
     fullResult: z.any().optional(),
-    deviceId: z.string().max(256).optional(),
   }).strict(),
 
   historyId: z.object({
@@ -59,4 +59,14 @@ function validate(schema, source = 'body') {
   };
 }
 
-module.exports = { schemas, validate };
+/** Requires a well-formed X-Device-Id header and puts it on res.locals.deviceId. */
+function requireDeviceId(req, res, next) {
+  const deviceId = req.get('X-Device-Id');
+  if (!deviceId || !DEVICE_ID_PATTERN.test(deviceId)) {
+    return sendError(res, 400, 'DEVICE_ID_REQUIRED', 'A valid X-Device-Id header is required');
+  }
+  res.locals.deviceId = deviceId;
+  next();
+}
+
+module.exports = { schemas, validate, requireDeviceId };

@@ -35,9 +35,11 @@ async function initDatabase() {
   await ensureInit();
 }
 
-async function getHistory() {
+// History is always scoped to one device: never read or delete across devices.
+async function getHistory(deviceId) {
+  if (!deviceId) throw new Error('getHistory requires a deviceId');
   await ensureInit();
-  return provider.getHistory();
+  return provider.getHistory(deviceId);
 }
 
 async function addHistory(entry) {
@@ -45,9 +47,10 @@ async function addHistory(entry) {
   return provider.addHistory(entry);
 }
 
-async function clearHistory() {
+async function clearHistory(deviceId) {
+  if (!deviceId) throw new Error('clearHistory requires a deviceId');
   await ensureInit();
-  return provider.clearHistory();
+  return provider.clearHistory(deviceId);
 }
 
 async function trackAnalysis(deviceId) {

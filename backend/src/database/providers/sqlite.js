@@ -99,8 +99,8 @@ async function query(sql, params = []) {
   return { rows: [] };
 }
 
-async function getHistory() {
-  const { rows } = await selectAll('SELECT * FROM history ORDER BY timestamp DESC');
+async function getHistory(deviceId) {
+  const { rows } = await selectAll('SELECT * FROM history WHERE deviceId = ? ORDER BY timestamp DESC', [deviceId]);
   return rows.map(row => {
     if (row.fullResult && typeof row.fullResult === 'string') {
       try { row.fullResult = JSON.parse(row.fullResult); } catch { /* ignore */ }
@@ -123,8 +123,8 @@ async function addHistory(entry) {
   scheduleSave();
 }
 
-async function clearHistory() {
-  runQuery('DELETE FROM history');
+async function clearHistory(deviceId) {
+  runQuery('DELETE FROM history WHERE deviceId = ?', [deviceId]);
   scheduleSave();
 }
 
