@@ -130,11 +130,13 @@ FixMyDB/
 ## Analysis Pipeline
 
 ```
-User Input (SQL or file upload)
+User Input (SQL, Prisma, or file upload)
     ↓
 POST /api/analyze
     ↓
-parseSQLSchema()           ─ sqlParser.js (+ manualSqlParser.js fallback)
+isPrismaSchema()?
+  ├─ yes → parsePrismaSchema() ─ prismaParser.js (models, enums, relations, @@index/@@unique)
+  └─ no  → parseSQLSchema()    ─ sqlParser.js (+ manualSqlParser.js fallback)
     ├─ Extracts tables, columns, keys, constraints
     └─ Detects relationships (foreign keys)
     ↓
@@ -145,7 +147,7 @@ analyzeSchema()            ─ schemaAnalyzer.js
     └─ calculateHealthScore()  ─ healthScore.js
     ↓
 analyzeDomain()            ─ domainAnalyzer.js
-    ├─ Identify domain type (financial, ecommerce, etc.)
+    ├─ Identify domain type (financial, betting, ecommerce, healthcare; else generic)
     └─ Confidence tracking
     ↓
 analyzeNormalization()     ─ normalizationAnalyzer.js
@@ -169,14 +171,17 @@ Return JSON Response
 | Method | Path | Description |
 |--------|------|-------------|
 | POST | /api/analyze | Analyze a database schema |
-| POST | /api/upload | Upload a schema file (.sql, .txt, .json) |
+| POST | /api/upload | Upload schema files (.sql, .txt, .json, .prisma; up to 10) |
 | GET | /api/schema/examples | Get example schemas |
 | GET | /api/history | List analysis history |
+| GET | /api/history/:id | Get one history entry |
 | POST | /api/history | Save analysis to history |
-| DELETE | /api/history | Clear history |
+| DELETE | /api/history | Clear this device's history |
 | GET | /api/stats | Anonymous usage stats |
 | GET | /api/health | Health check |
 | GET | /api/docs | Swagger docs (development only) |
+
+All `/api/history` routes require an `X-Device-Id` header and only return or delete that device's entries.
 
 ## Environment Variables
 
@@ -190,7 +195,7 @@ Return JSON Response
 | Variable | Description |
 |----------|-------------|
 | `FRONTEND_URL` | Allowed CORS origin (default: http://localhost:5173) |
-| `DATABASE_URL` | PostgreSQL connection for analytics (legacy) |
+| `DATABASE_URL` | PostgreSQL connection; used for storage when Supabase is not configured |
 | `SUPABASE_URL` | Supabase project URL (production database) |
 | `SUPABASE_SERVICE_KEY` | Supabase service role key |
 | `SUPABASE_ANON_KEY` | Supabase anon key |
@@ -200,12 +205,15 @@ Return JSON Response
 
 | Provider | When Active | Use Case |
 |----------|-------------|----------|
-| **SQLite** (local) | No Supabase env vars | Desktop / local development |
-| **Supabase** (cloud) | `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` set | Production deployment |
+| **Supabase** (cloud) | `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` (or `SUPABASE_ANON_KEY`) set | Production deployment |
+| **PostgreSQL** | `DATABASE_URL` set, no Supabase | Self-hosted deployment |
+| **SQLite** (local) | Neither of the above | Desktop / local development |
+
+Providers are checked in the order above; migrations run automatically on startup.
 
 ## Security
 
-1. **File Upload**: Limited to 10MB, only .sql/.txt/.json, deleted after read
+1. **File Upload**: Limited to 10MB per file (max 10 files), only .sql/.txt/.json/.prisma, binary content rejected, deleted after read
 2. **CORS**: Restricted to `FRONTEND_URL` in production
 3. **Rate Limiting**: 30 req/min on API, 60 req/min general
 4. **Helmet**: Security headers (CSP, XSS, etc.)

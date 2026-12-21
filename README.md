@@ -11,18 +11,26 @@
 ## Features
 
 ### Schema Input
-- **Paste SQL** directly into the editor
-- **Upload multiple files** (.sql, .txt, .json) - drag & drop or file picker
+- **Paste SQL or Prisma** directly into the editor - the format is detected automatically
+- **Upload multiple files** (.sql, .txt, .json, .prisma) - drag & drop or file picker, up to 10 files of 10 MB each
 - **Load example schemas** - e-commerce, blog, social network demos
 - **Clipboard paste** with one click
+- **Dialect selection** - PostgreSQL or MySQL
 
 ### Analysis Engine (Six Modules)
 1. **Health Score** - 0–100 score with color-coded severity gauge
 2. **Normalization Review** - 1NF, 2NF, 3NF compliance with suggestions
 3. **Index Recommendations** - composite indexes, unique constraints, covering indexes
 4. **Relationship Analysis** - missing foreign keys, circular dependencies, ON DELETE behavior
-5. **Domain Detection** - auto-detects financial, e-commerce, social, healthcare schemas with confidence score
-6. **Schema Patterns** - identifies event outbox, audit log, polymorphic references, financial ledger patterns
+5. **Domain Detection** - auto-detects financial, betting, e-commerce and healthcare schemas (falls back to generic) with confidence score
+6. **Schema Patterns** - identifies event outbox, audit log, polymorphic references, financial ledger and betting domain patterns
+
+Further checks include missing primary keys, nullable required columns, naming conventions, auto-update triggers, timestamp and type safety, and financial safety rules (idempotency, concurrency control, transaction safety, ledger model).
+
+Every result also comes with:
+- **Trust score** - how confident the analysis is, split into verified *facts*, *inferences* and *unknowns*
+- **Summary status** - critical / needs work / decent / good
+- **Analysis modes** - `system` (default) or `strict`, which scores the Health Score more harshly
 
 ### AI Enhancement (Bring Your Own Key)
 - Supports **OpenAI**, **Groq**, **OpenRouter**, **Google Gemini**
@@ -32,7 +40,7 @@
 
 ### Output
 - **ER Diagram** - interactive React Flow visualization, export as PNG
-- **Optimized SQL** - PostgreSQL and MySQL dialects, copy-to-clipboard
+- **Optimized SQL** - PostgreSQL and MySQL dialects, copy-to-clipboard or download as `.sql`
 - **V1 disclaimer** - clear warning that output is optimized for structure, not runtime concerns
 
 ### Desktop App
@@ -48,7 +56,10 @@
 - **Rate limiting** - 30 req/min on API, 60 req/min on root
 - **Input validation** - Zod schemas on all endpoints
 - **CORS + Helmet** - security headers, origin checking
+- **HTTPS enforcement** - in production
 - **Health check** - `/health` endpoint with uptime
+- **API docs** - Swagger UI at `/api/docs` (development only)
+- **Private history** - each browser sees and clears only its own history, identified by an `X-Device-Id` header
 
 ## Tech Stack
 
@@ -56,7 +67,7 @@
 |-------|-----------|
 | Frontend | React 19, TypeScript, Vite 8, Tailwind CSS 4 |
 | Backend | Node.js, Express.js, Zod validation |
-| Database | SQLite (local) / Supabase (production) |
+| Database | SQLite (local), PostgreSQL or Supabase - chosen from env vars |
 | AI | OpenAI, Groq, OpenRouter, Google Gemini (BYOK) |
 | Visualization | React Flow (ER diagrams), Monaco Editor (SQL) |
 | Desktop | Electron |
@@ -105,7 +116,7 @@ Open http://localhost:5173
 | `SUPABASE_URL` | No | - | Supabase project URL (production DB) |
 | `SUPABASE_SERVICE_KEY` | No | - | Supabase service role key |
 | `SUPABASE_ANON_KEY` | No | - | Supabase anon key |
-| `DATABASE_URL` | No | - | Direct PostgreSQL connection string |
+| `DATABASE_URL` | No | - | PostgreSQL connection string. Used for storage when Supabase is not configured; with neither set, SQLite is used |
 
 **Frontend** (`frontend/.env`):
 | Variable | Required | Default | Description |
@@ -122,7 +133,7 @@ docker-compose up --build
 
 ## Usage
 
-1. **Paste SQL** or **upload .sql files** (multiple files supported)
+1. **Paste SQL or Prisma** or **upload .sql / .prisma files** (multiple files supported)
 2. Select your database dialect (PostgreSQL / MySQL)
 3. Optionally configure an AI provider in Settings
 4. Click **Analyze Schema**
@@ -140,14 +151,19 @@ docker-compose up --build
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `POST` | `/api/v1/analyze` | Analyze SQL schema |
-| `POST` | `/api/v1/upload` | Upload SQL file(s) |
+| `POST` | `/api/v1/upload` | Upload schema file(s) (.sql, .txt, .json, .prisma) |
 | `GET` | `/api/v1/schema/examples` | Get example schemas |
 | `GET` | `/api/v1/stats` | Get usage statistics |
 | `POST` | `/api/v1/stats/download` | Track download event |
 | `GET` | `/api/v1/history` | Get analysis history (paginated) |
+| `GET` | `/api/v1/history/:id` | Get one history entry |
 | `POST` | `/api/v1/history` | Save analysis to history |
 | `DELETE` | `/api/v1/history` | Clear all history |
 | `GET` | `/health` | Health check |
+| `GET` | `/api/health` | Health check (API path) |
+| `GET` | `/api/docs` | Swagger API docs (development only) |
+
+History endpoints require an `X-Device-Id` header and only read or clear that device's entries. The old unversioned `/api/*` paths redirect (301) to `/api/v1/*`.
 
 ## Example
 
@@ -174,7 +190,7 @@ CREATE TABLE orders (
 ## Running Tests
 
 ```bash
-# Backend (143 tests)
+# Backend (174 tests)
 cd backend && npm test
 
 # Frontend
@@ -194,8 +210,9 @@ fixmydb/
 │   │   │   ├── stats/       # Usage analytics
 │   │   │   └── upload/      # File upload handler
 │   │   ├── shared/
-│   │   │   ├── middleware/   # Auth, validation, logging, response
-│   │   │   └── utils/       # Logger, DB, analytics, Supabase
+│   │   │   ├── middleware/   # API key extraction, HTTPS, validation, logging, response
+│   │   │   └── utils/       # Logger, SQL parser, Prisma parser
+│   │   ├── database/        # SQLite / PostgreSQL / Supabase providers + migrations
 │   │   ├── app.js           # Express app setup
 │   │   └── index.js         # Server entry point
 │   └── Dockerfile
