@@ -26,6 +26,14 @@ describe('POST /api/analyze', () => {
     expect(res.body.error.message).toContain('Invalid dialect');
   });
 
+  it.each(['sqlite', 'mssql', 'oracledb'])('rejects unsupported dialect %s', async (dialect) => {
+    const res = await request(app)
+      .post('/api/analyze')
+      .send({ sql: 'CREATE TABLE t (id INT PRIMARY KEY)', dialect });
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toContain('Invalid dialect');
+  });
+
   it('rejects invalid analysis mode', async () => {
     const res = await request(app)
       .post('/api/analyze')

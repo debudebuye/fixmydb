@@ -25,6 +25,27 @@ describe('generateOptimizedSQL', () => {
     expect(result).toContain('email');
   });
 
+  it('uses MySQL syntax for the mariadb dialect', () => {
+    const schema = {
+      tables: [{
+        name: 'users',
+        columns: [
+          { name: 'id', type: 'INT', nullable: false, isPrimary: true, isUnique: false, default: null, check: null, enumValues: null, length: undefined, scale: undefined },
+        ],
+        primaryKeys: ['id'],
+        foreignKeys: [],
+        indexes: [],
+        checks: [],
+        constraints: [],
+      }],
+      relationships: [],
+    };
+    const result = generateOptimizedSQL(schema, { issues: [], recommendations: [] }, 'mariadb');
+    expect(result).toContain('(MySQL)');
+    expect(result).toContain('AUTO_INCREMENT');
+    expect(result).not.toContain('SERIAL');
+  });
+
   it('generates FOREIGN KEY constraints', () => {
     const schema = {
       tables: [{

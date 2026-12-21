@@ -1,7 +1,8 @@
 const { z } = require('zod');
 const { sendError } = require('./response');
 
-const ALLOWED_DIALECTS = ['postgresql', 'mysql', 'mariadb', 'mssql', 'sqlite', 'oracledb'];
+// Only dialects the SQL generator can actually output. MariaDB uses MySQL syntax.
+const ALLOWED_DIALECTS = ['postgresql', 'mysql', 'mariadb'];
 const ALLOWED_MODES = ['system', 'strict', 'relaxed'];
 
 const dialectMsg = `Invalid dialect. Allowed: ${ALLOWED_DIALECTS.join(', ')}`;

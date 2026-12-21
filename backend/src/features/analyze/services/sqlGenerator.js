@@ -7,7 +7,8 @@ function generateOptimizedSQL(schema, analysis, dialect = 'postgresql') {
   const { issues, recommendations } = analysis;
   const lines = [];
 
-  const isPg = dialect.toLowerCase() !== 'mysql';
+  const d = String(dialect || 'postgresql').toLowerCase();
+  const isPg = d !== 'mysql' && d !== 'mariadb';
 
   // Build a map of PK column types so FK columns match their referenced PK type
   const pkTypeMap = {};
