@@ -96,6 +96,7 @@ export interface AnalysisResult {
     tablesFound: number;
     relationshipsFound: number;
     dialect: string;
+    source?: string;
     analyzedAt: string;
     aiEnhanced: boolean;
     aiError?: string | null;

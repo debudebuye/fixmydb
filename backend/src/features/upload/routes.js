@@ -23,7 +23,7 @@ const storage = multer.diskStorage({
   },
 });
 
-const ALLOWED_MIMES = ['application/sql', 'text/plain', 'application/json', 'text/x-sql', 'application/x-sql'];
+const ALLOWED_MIMES = ['application/sql', 'text/plain', 'application/json', 'text/x-sql', 'application/x-sql', 'application/x-prisma', 'application/octet-stream', 'text/x-prisma'];
 
 function looksLikeText(buf) {
   if (buf.length === 0) return false;
@@ -38,13 +38,10 @@ const upload = multer({
   storage,
   limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    const allowedExts = ['.sql', '.txt', '.json'];
+    const allowedExts = ['.sql', '.txt', '.json', '.prisma'];
     const ext = path.extname(file.originalname).toLowerCase();
     if (!allowedExts.includes(ext)) {
-      return cb(new Error('Only .sql, .txt, and .json files are allowed'));
-    }
-    if (file.mimetype && !ALLOWED_MIMES.includes(file.mimetype)) {
-      return cb(new Error('Invalid file type'));
+      return cb(new Error('Only .sql, .txt, .json, and .prisma files are allowed'));
     }
     cb(null, true);
   },
@@ -96,6 +93,20 @@ router.post('/', upload.array('files', 10), async (req, res) => {
     logger.error('Upload processing error', { err: err.message, requestId: res.locals.requestId });
     sendError(res, 500, 'UPLOAD_FAILED', 'Failed to process upload');
   }
+});
+
+router.use((err, req, res, _next) => {
+  if (err && err.code === 'LIMIT_FILE_SIZE') {
+    return sendError(res, 413, 'FILE_TOO_LARGE', 'File exceeds the 10 MB limit');
+  }
+  if (err && (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE')) {
+    return sendError(res, 400, 'TOO_MANY_FILES', 'Too many files uploaded');
+  }
+  if (err && err.message) {
+    return sendError(res, 400, 'INVALID_FILE', err.message);
+  }
+  logger.error('Upload error', { err: err && err.message, requestId: res.locals.requestId });
+  sendError(res, 500, 'UPLOAD_FAILED', 'Failed to process upload');
 });
 
 module.exports = router;

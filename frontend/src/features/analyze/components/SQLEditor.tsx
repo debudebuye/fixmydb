@@ -96,9 +96,9 @@ export default function SQLEditor({ value, onChange, onAnalyze, onUpload, isLoad
           onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-primary)'; (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--border-bright)'; }}
           onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-muted)'; (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--border)'; }}
         >
-          <Upload size={12} /> Upload .sql
+          <Upload size={12} /> Upload .sql / .prisma
         </button>
-        <input ref={fileRef} type="file" accept=".sql,.txt,.json" multiple style={{ display: 'none' }}
+        <input ref={fileRef} type="file" accept=".sql,.txt,.json,.prisma" multiple style={{ display: 'none' }}
           onChange={e => { const files = Array.from(e.target.files || []); if (files.length) { onUpload(files); e.target.value = ''; } }} />
 
         {/* Paste */}
@@ -197,7 +197,7 @@ export default function SQLEditor({ value, onChange, onAnalyze, onUpload, isLoad
             fontSize: 13,
             lineHeight: 1.7,
           }}>
-            Paste or upload your CREATE TABLE SQL schema here. Use Examples to load a sample schema.
+            Paste or upload your CREATE TABLE SQL schema here — or drop in a Prisma schema (.prisma). Use Examples to load a sample.
           </div>
         )}
         <Editor
@@ -232,7 +232,7 @@ export default function SQLEditor({ value, onChange, onAnalyze, onUpload, isLoad
         borderTop: '1px solid var(--border-subtle)', background: 'var(--surface-1-alt)',
         fontFamily: 'monospace',
       }}>
-        drag & drop .sql files to load (multi-file supported) · ctrl+enter to analyze
+        drag & drop .sql / .prisma files to load (multi-file supported) · ctrl+enter to analyze
       </div>
     </div>
   );

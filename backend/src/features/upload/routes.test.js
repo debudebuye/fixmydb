@@ -11,15 +11,17 @@ describe('POST /api/upload', () => {
   const fixturesDir = path.join(__dirname, 'test-fixtures');
   const sqlPath1 = path.join(fixturesDir, 'test-schema.sql');
   const sqlPath2 = path.join(fixturesDir, 'test-schema2.sql');
+  const prismaPath = path.join(fixturesDir, 'schema.prisma');
 
   beforeAll(() => {
     if (!fs.existsSync(fixturesDir)) fs.mkdirSync(fixturesDir, { recursive: true });
     fs.writeFileSync(sqlPath1, 'CREATE TABLE users (id SERIAL PRIMARY KEY);');
     fs.writeFileSync(sqlPath2, 'CREATE TABLE posts (id SERIAL PRIMARY KEY, user_id INTEGER);');
+    fs.writeFileSync(prismaPath, 'model User {\n  id Int @id\n  name String\n}');
   });
 
   afterAll(() => {
-    [sqlPath1, sqlPath2].forEach(p => { if (fs.existsSync(p)) fs.unlinkSync(p); });
+    [sqlPath1, sqlPath2, prismaPath].forEach(p => { if (fs.existsSync(p)) fs.unlinkSync(p); });
     if (fs.existsSync(fixturesDir)) {
       try {
         fs.readdirSync(fixturesDir).forEach(f => {
@@ -58,5 +60,15 @@ describe('POST /api/upload', () => {
   it('rejects missing file', async () => {
     const res = await request(app).post('/api/upload');
     expect(res.status).toBe(400);
+  });
+
+  it('uploads a .prisma file', async () => {
+    const res = await request(app)
+      .post('/api/upload')
+      .attach('files', prismaPath);
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.fileCount).toBe(1);
+    expect(res.body.data.sql).toContain('model User');
   });
 });

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { parseSQLSchema } = require('../../shared/utils/sqlParser');
+const { isPrismaSchema, parsePrismaSchema } = require('../../shared/utils/prismaParser');
 const { analyzeSchema } = require('./services/schemaAnalyzer');
 const { analyzeNormalization } = require('./services/normalizationAnalyzer');
 const { analyzeDomain } = require('./services/domainAnalyzer');
@@ -19,11 +20,24 @@ router.post('/', extractApiKeyFromHeader, validate(schemas.analyze), async (req,
   const { sql, dialect, analysisMode, deviceId, apiKey, aiConfig } = req.body;
 
   try {
-    const schema = parseSQLSchema(sql);
+    const prisma = isPrismaSchema(sql);
+    let schema;
+    try {
+      schema = prisma ? parsePrismaSchema(sql) : parseSQLSchema(sql);
+    } catch (err) {
+      if (prisma) {
+        return sendError(res, 400, 'INVALID_PRISMA_SCHEMA', 'Failed to parse Prisma schema', {
+          hint: isProduction ? 'Make sure your .prisma schema is valid' : err.message,
+        });
+      }
+      throw err;
+    }
 
     if (schema.tables.length === 0) {
-      return sendError(res, 400, 'INVALID_SCHEMA', 'No valid CREATE TABLE statements found', {
-        hint: 'Make sure your SQL contains valid CREATE TABLE statements',
+      return sendError(res, 400, 'INVALID_SCHEMA', 'No valid models or CREATE TABLE statements found', {
+        hint: prisma
+          ? 'Make sure your Prisma schema contains at least one model'
+          : 'Make sure your SQL contains valid CREATE TABLE statements',
       });
     }
 
@@ -55,6 +69,7 @@ router.post('/', extractApiKeyFromHeader, validate(schemas.analyze), async (req,
         tablesFound: schema.tables.length,
         relationshipsFound: schema.relationships.length,
         dialect,
+        source: prisma ? 'prisma' : 'sql',
         analyzedAt: new Date().toISOString(),
         aiEnhanced: !!aiInsights,
         aiError,

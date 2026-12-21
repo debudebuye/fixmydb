@@ -41,7 +41,7 @@ describe('POST /api/analyze', () => {
       .send({ sql: 'SELECT 1' });
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
-    expect(res.body.error.message).toBe('No valid CREATE TABLE statements found');
+    expect(res.body.error.message).toBe('No valid models or CREATE TABLE statements found');
   });
 
   it('analyzes a simple schema successfully', async () => {
@@ -70,5 +70,41 @@ describe('POST /api/analyze', () => {
     expect(res.body.success).toBe(true);
     expect(res.body.data.meta.tablesFound).toBe(2);
     expect(res.body.data.meta.relationshipsFound).toBe(0);
+  });
+
+  it('analyzes a Prisma schema successfully', async () => {
+    const prisma = `
+      model User {
+        id    Int    @id @default(autoincrement())
+        email String @unique
+        name  String?
+        posts Post[]
+      }
+      model Post {
+        id       Int  @id
+        title    String
+        author   User @relation(fields: [authorId], references: [id])
+        authorId Int
+      }
+    `;
+    const res = await request(app).post('/api/analyze').send({ sql: prisma });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    const data = res.body.data;
+    expect(data.meta.source).toBe('prisma');
+    expect(data.meta.tablesFound).toBe(2);
+    expect(data.meta.relationshipsFound).toBe(1);
+    expect(data.healthScore).toBeGreaterThanOrEqual(0);
+    expect(data.issues).toBeDefined();
+    expect(data.recommendations).toBeDefined();
+  });
+
+  it('rejects invalid Prisma syntax', async () => {
+    const res = await request(app)
+      .post('/api/analyze')
+      .send({ sql: 'model User { id Int @id' });
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.error.code).toBe('INVALID_PRISMA_SCHEMA');
   });
 });
