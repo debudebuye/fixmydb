@@ -14,8 +14,10 @@ function pickProvider() {
 }
 
 async function ensureInit() {
-  if (provider) return;
+  // Check initPromise first: provider is assigned before init() finishes,
+  // so a concurrent caller must wait on the promise rather than see a half-ready provider.
   if (initPromise) return initPromise;
+  if (provider) return;
   initPromise = (async () => {
     provider = pickProvider();
     await provider.init();
