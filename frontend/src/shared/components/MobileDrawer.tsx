@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Database, Zap, Sparkles, Shield, Sun, Moon, Download, GitFork, X, ShieldAlert } from 'lucide-react';
+import { Database, Zap, Sparkles, Shield, Sun, Moon, Download, GitFork, X, ShieldAlert, History } from 'lucide-react';
 import { useTheme } from '../theme';
 import { trackDownloadEvent } from '../services/api';
 import { getDeviceId } from '../services/device';
@@ -13,6 +13,7 @@ interface MobileDrawerProps {
 const DRAWER_LINKS = [
   { to: '/', label: 'Home' },
   { to: '/analyze', label: 'Analyze', icon: Zap },
+  { to: '/history', label: 'History', icon: History },
   { to: '/settings', label: 'AI Setup', icon: Sparkles },
   { to: '/security', label: 'Security', icon: Shield },
 ];

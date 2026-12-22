@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Database, GitFork, Moon, Sun, Sparkles, Shield, Download } from 'lucide-react';
+import { Database, GitFork, Moon, Sun, Sparkles, Shield, Download, History } from 'lucide-react';
 import { useTheme } from '../theme';
 
 interface NavBarProps {
@@ -9,6 +9,7 @@ interface NavBarProps {
 const NAV_LINKS = [
   { to: '/', label: 'Home' },
   { to: '/analyze', label: 'Analyze' },
+  { to: '/history', label: 'History', icon: History },
   { to: '/settings', label: 'AI Setup', icon: Sparkles },
   { to: '/security', label: 'Security', icon: Shield },
 ];

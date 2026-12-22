@@ -9,6 +9,7 @@ const HomePage = lazy(() => import('./features/home/HomePage'));
 const AnalyzePage = lazy(() => import('./features/analyze/AnalyzePage'));
 const SecurityPage = lazy(() => import('./features/security/SecurityPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
+const HistoryPage = lazy(() => import('./features/history/HistoryPage'));
 
 function PageLoader() {
   return (
@@ -50,6 +51,8 @@ function App() {
               <Routes>
                 <Route path="/" element={<PageBoundary><HomePage /></PageBoundary>} />
                 <Route path="/analyze" element={<PageBoundary><AnalyzePage /></PageBoundary>} />
+                <Route path="/history" element={<PageBoundary><HistoryPage /></PageBoundary>} />
+                <Route path="/history/:id" element={<PageBoundary><HistoryPage /></PageBoundary>} />
                 <Route path="/security" element={<PageBoundary><SecurityPage /></PageBoundary>} />
                 <Route path="/settings" element={<PageBoundary><SettingsPage /></PageBoundary>} />
                 <Route path="*" element={<NotFound />} />
