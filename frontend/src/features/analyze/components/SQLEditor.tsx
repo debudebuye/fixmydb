@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import Editor from '@monaco-editor/react';
 import { Upload, Play, RotateCcw, ChevronDown, Loader2, ClipboardPaste } from 'lucide-react';
 import type { ExampleSchema } from '../../../shared/types/schema';
+import type { AnalysisMode } from '../../../shared/services/api';
 import { useTheme } from '../../../shared/theme';
 
 interface Props {
@@ -9,9 +10,15 @@ interface Props {
   onAnalyze: () => void;   onUpload: (files: File[]) => void;
   isLoading: boolean; examples: ExampleSchema[];
   dialect: string; onDialectChange: (d: string) => void;
+  analysisMode: AnalysisMode; onAnalysisModeChange: (m: AnalysisMode) => void;
 }
 
-export default function SQLEditor({ value, onChange, onAnalyze, onUpload, isLoading, examples, dialect, onDialectChange }: Props) {
+const MODES: { id: AnalysisMode; label: string; title: string }[] = [
+  { id: 'system', label: 'Standard', title: 'Standard scoring' },
+  { id: 'strict', label: 'Strict', title: 'Heavier penalties for every issue: use for production-critical schemas' },
+];
+
+export default function SQLEditor({ value, onChange, onAnalyze, onUpload, isLoading, examples, dialect, onDialectChange, analysisMode, onAnalysisModeChange }: Props) {
   const [showExamples, setShowExamples] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [pasteFailed, setPasteFailed] = useState(false);
@@ -82,6 +89,25 @@ export default function SQLEditor({ value, onChange, onAnalyze, onUpload, isLoad
                 color: dialect === d ? '#fff' : 'var(--text-muted)',
               }}>
               {d === 'postgresql' ? 'PostgreSQL' : 'MySQL'}
+            </button>
+          ))}
+        </div>
+
+        {/* Analysis mode */}
+        <div role="group" aria-label="Analysis mode" style={{
+          display: 'flex', borderRadius: 7, overflow: 'hidden',
+          border: '1px solid var(--border)', background: 'var(--surface-1)',
+        }}>
+          {MODES.map(m => (
+            <button key={m.id} onClick={() => onAnalysisModeChange(m.id)} title={m.title}
+              aria-pressed={analysisMode === m.id}
+              style={{
+                padding: '4px 12px', fontSize: 11, fontWeight: 600,
+                cursor: 'pointer', border: 'none', transition: 'all 0.15s',
+                background: analysisMode === m.id ? '#7c6af7' : 'transparent',
+                color: analysisMode === m.id ? '#fff' : 'var(--text-muted)',
+              }}>
+              {m.label}
             </button>
           ))}
         </div>

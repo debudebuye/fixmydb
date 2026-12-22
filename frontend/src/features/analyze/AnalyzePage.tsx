@@ -5,6 +5,7 @@ import SQLEditor from './components/SQLEditor';
 import ResultsDashboard from './components/ResultsDashboard';
 import ProcessFlow from '../../shared/components/ProcessFlow';
 import { analyzeSchema, uploadSchemaFile, getExampleSchemas } from '../../shared/services/api';
+import type { AnalysisMode } from '../../shared/services/api';
 import { addToHistory } from '../../shared/services/history';
 import { getDeviceId } from '../../shared/services/device';
 import { getAIConfig } from '../../shared/services/apiConfig';
@@ -14,6 +15,7 @@ import type { ProcessStep } from '../../shared/components/ProcessFlow';
 export default function AnalyzePage() {
   const [sql, setSql] = useState('');
   const [dialect, setDialect] = useState('postgresql');
+  const [analysisMode, setAnalysisMode] = useState<AnalysisMode>('system');
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export default function AnalyzePage() {
     setProcessStep('parsing');
     try {
       const aiConfig = getAIConfig();
-      const data = await analyzeSchema(sql, dialect, getDeviceId(), aiConfig ?? undefined);
+      const data = await analyzeSchema(sql, dialect, getDeviceId(), aiConfig ?? undefined, analysisMode);
       setProcessStep('done');
       setResult(data);
       setIsLoading(false);
@@ -113,6 +115,7 @@ export default function AnalyzePage() {
           onAnalyze={handleAnalyze} onUpload={handleUpload}
           isLoading={isLoading} examples={examples}
           dialect={dialect} onDialectChange={setDialect}
+          analysisMode={analysisMode} onAnalysisModeChange={setAnalysisMode}
         />
 
         {/* Validation error */}

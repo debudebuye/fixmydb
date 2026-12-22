@@ -79,9 +79,12 @@ export interface AIConfigPayload {
   apiKey: string;
 }
 
-export const analyzeSchema = async (sql: string, dialect: string = 'postgresql', deviceId?: string, aiConfig?: AIConfigPayload): Promise<AnalysisResult> => {
+/** 'system' is the standard scoring; 'strict' applies heavier penalties. */
+export type AnalysisMode = 'system' | 'strict';
+
+export const analyzeSchema = async (sql: string, dialect: string = 'postgresql', deviceId?: string, aiConfig?: AIConfigPayload, analysisMode: AnalysisMode = 'system'): Promise<AnalysisResult> => {
   const response = await withRetry(() =>
-    api.post<AnalysisResult>('/analyze', { sql, dialect, deviceId, aiConfig }, {
+    api.post<AnalysisResult>('/analyze', { sql, dialect, analysisMode, deviceId, aiConfig }, {
       headers: aiConfig?.apiKey ? { 'X-AI-API-Key': aiConfig.apiKey } : undefined,
     })
   );
