@@ -2,6 +2,7 @@
 const OpenAI = require('openai');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const logger = require('../../../shared/utils/logger');
+const { isPrismaSchema } = require('../../../shared/utils/prismaParser');
 
 const ALLOWED_HOSTNAMES = [
   'api.openai.com',
@@ -20,9 +21,14 @@ function isAllowedBaseURL(url) {
   }
 }
 
-const promptTemplate = `You are an expert database architect. Analyze this SQL schema and provide specific recommendations.
+// Roughly 10k tokens: enough for large schemas while staying inside every supported model's context.
+const MAX_PROMPT_SCHEMA_CHARS = 40000;
+// Room for the full JSON reply; 1000 tokens could cut it off mid-object.
+const MAX_OUTPUT_TOKENS = 2000;
 
-SQL Schema:
+const promptTemplate = `You are an expert database architect. Analyze this __FORMAT__ schema and provide specific recommendations.
+
+__FORMAT__ Schema:
 __SQL__
 
 Local analysis found:
@@ -47,11 +53,17 @@ Provide a JSON response with:
 Only return valid JSON. No markdown, no code fences.`;
 
 function buildPrompt(sql, localAnalysis) {
+  const format = isPrismaSchema(sql) ? 'Prisma' : 'SQL';
+  const schemaText = sql.length > MAX_PROMPT_SCHEMA_CHARS
+    ? `${sql.slice(0, MAX_PROMPT_SCHEMA_CHARS)}\n\n[... schema truncated: showing the first ${MAX_PROMPT_SCHEMA_CHARS} of ${sql.length} characters ...]`
+    : sql;
+  // Replacer functions, so "$&" or "$'" inside a schema is inserted literally.
   return promptTemplate
-    .replace('__SQL__', sql)
-    .replace('__SCORE__', localAnalysis.healthScore)
-    .replace('__ISSUES__', localAnalysis.issues.length)
-    .replace('__RECS__', localAnalysis.recommendations.length);
+    .replace(/__FORMAT__/g, () => format)
+    .replace('__SQL__', () => schemaText)
+    .replace('__SCORE__', () => String(localAnalysis.healthScore))
+    .replace('__ISSUES__', () => String(localAnalysis.issues.length))
+    .replace('__RECS__', () => String(localAnalysis.recommendations.length));
 }
 
 function parseJSONResponse(content) {
@@ -91,7 +103,7 @@ async function enhanceWithAI(sql, localAnalysis, userApiKey, baseURL, model, pro
       model: model || 'gpt-4o-mini',
       messages: [{ role: 'user', content: buildPrompt(sql, localAnalysis) }],
       temperature: 0.3,
-      max_tokens: 1000,
+      max_tokens: MAX_OUTPUT_TOKENS,
     }, {
       timeout: 60000,
       maxRetries: 0,
@@ -118,7 +130,7 @@ async function callGemini(sql, localAnalysis, apiKey, model) {
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.3,
-        maxOutputTokens: 1000,
+        maxOutputTokens: MAX_OUTPUT_TOKENS,
       },
     });
 
@@ -150,4 +162,4 @@ function cleanGeminiError(err) {
   return fullMsg.split('.')[0] + '.';
 }
 
-module.exports = { enhanceWithAI };
+module.exports = { enhanceWithAI, buildPrompt, MAX_PROMPT_SCHEMA_CHARS };
