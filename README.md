@@ -13,14 +13,14 @@
 ### Schema Input
 - **Paste SQL or Prisma** directly into the editor - the format is detected automatically
 - **Upload multiple files** (.sql, .txt, .json, .prisma) - drag & drop or file picker, up to 10 files of 10 MB each
-- **Load example schemas** - e-commerce, blog, social network demos
+- **Load example schemas** - e-commerce, blog, social network and Prisma demos
 - **Clipboard paste** with one click
 - **Dialect selection** - PostgreSQL or MySQL
 
 ### Analysis Engine (Six Modules)
 1. **Health Score** - 0–100 score with color-coded severity gauge
 2. **Normalization Review** - 1NF, 2NF, 3NF compliance with suggestions
-3. **Index Recommendations** - composite indexes, unique constraints, covering indexes
+3. **Index Recommendations** - missing foreign key indexes, composite indexes, unique constraints
 4. **Relationship Analysis** - missing foreign keys, circular dependencies, ON DELETE behavior
 5. **Domain Detection** - auto-detects financial, betting, e-commerce and healthcare schemas (falls back to generic) with confidence score
 6. **Schema Patterns** - identifies event outbox, audit log, polymorphic references, financial ledger and betting domain patterns
@@ -30,7 +30,7 @@ Further checks include missing primary keys, nullable required columns, naming c
 Every result also comes with:
 - **Trust score** - how confident the analysis is, split into verified *facts*, *inferences* and *unknowns*
 - **Summary status** - critical / needs work / decent / good
-- **Analysis modes** - `system` (default) or `strict`, which scores the Health Score more harshly
+- **Analysis modes** - Standard (default) or Strict, chosen next to the dialect picker. Strict scores the Health Score more harshly
 
 ### AI Enhancement (Bring Your Own Key)
 - Supports **OpenAI**, **Groq**, **OpenRouter**, **Google Gemini**
@@ -59,7 +59,7 @@ Every result also comes with:
 - **HTTPS enforcement** - in production
 - **Health check** - `/health` endpoint with uptime
 - **API docs** - Swagger UI at `/api/docs` (development only)
-- **Private history** - each browser sees and clears only its own history, identified by an `X-Device-Id` header
+- **Private history** - past analyses are saved only in your browser (localStorage, last 20) and can be reopened from the History page. Nothing is stored on the server
 
 ## Tech Stack
 
@@ -155,15 +155,11 @@ docker-compose up --build
 | `GET` | `/api/v1/schema/examples` | Get example schemas |
 | `GET` | `/api/v1/stats` | Get usage statistics |
 | `POST` | `/api/v1/stats/download` | Track download event |
-| `GET` | `/api/v1/history` | Get analysis history (paginated) |
-| `GET` | `/api/v1/history/:id` | Get one history entry |
-| `POST` | `/api/v1/history` | Save analysis to history |
-| `DELETE` | `/api/v1/history` | Clear all history |
 | `GET` | `/health` | Health check |
 | `GET` | `/api/health` | Health check (API path) |
 | `GET` | `/api/docs` | Swagger API docs (development only) |
 
-History endpoints require an `X-Device-Id` header and only read or clear that device's entries. The old unversioned `/api/*` paths redirect (301) to `/api/v1/*`.
+The old unversioned `/api/*` paths redirect (301) to `/api/v1/*`.
 
 ## Example
 
@@ -205,7 +201,6 @@ fixmydb/
 │   ├── src/
 │   │   ├── features/
 │   │   │   ├── analyze/     # Core analysis engine + rules
-│   │   │   ├── history/     # Analysis history CRUD
 │   │   │   ├── schema/      # Example schemas
 │   │   │   ├── stats/       # Usage analytics
 │   │   │   └── upload/      # File upload handler
@@ -220,12 +215,13 @@ fixmydb/
 │   ├── src/
 │   │   ├── features/
 │   │   │   ├── analyze/     # Schema editor + results dashboard
+│   │   │   ├── history/     # Saved analyses (browser localStorage)
 │   │   │   ├── home/        # Landing page
 │   │   │   ├── security/    # Data security page
 │   │   │   └── settings/    # AI provider config
 │   │   ├── shared/
 │   │   │   ├── components/  # Layout, NavBar, ErrorBoundary
-│   │   │   ├── services/    # API client, history, device
+│   │   │   ├── services/    # API client, browser history, device
 │   │   │   └── types/       # TypeScript interfaces
 │   │   └── App.tsx          # Routes with lazy loading
 │   └── Dockerfile

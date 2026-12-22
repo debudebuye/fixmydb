@@ -46,7 +46,7 @@ FixMyDB is an AI-powered database schema reviewer that helps developers optimize
 - **zod** - Request validation schemas
 - **dotenv** - Environment configuration
 - **OpenAI SDK** + **Google Generative AI** (optional) - AI-powered enhancements
-- **sql.js** - Local SQLite for offline/desktop history
+- **sql.js** - Local SQLite for offline/desktop usage stats
 - **@supabase/supabase-js** - Production cloud database (optional)
 - **pg** - PostgreSQL client for analytics (fallback)
 
@@ -88,8 +88,6 @@ FixMyDB/
 │   │   │   │       ├── erDiagramGenerator.js # ER diagram data generation
 │   │   │   │       ├── sqlGenerator.js      # Optimized SQL generation
 │   │   │   │       └── openaiAnalyzer.js    # AI integration (OpenAI/Gemini)
-│   │   │   ├── history/
-│   │   │   │   └── routes.js  # CRUD /api/history
 │   │   │   ├── schema/
 │   │   │   │   └── routes.js  # GET /api/schema/examples
 │   │   │   ├── stats/
@@ -173,15 +171,11 @@ Return JSON Response
 | POST | /api/analyze | Analyze a database schema |
 | POST | /api/upload | Upload schema files (.sql, .txt, .json, .prisma; up to 10) |
 | GET | /api/schema/examples | Get example schemas |
-| GET | /api/history | List analysis history |
-| GET | /api/history/:id | Get one history entry |
-| POST | /api/history | Save analysis to history |
-| DELETE | /api/history | Clear this device's history |
 | GET | /api/stats | Anonymous usage stats |
 | GET | /api/health | Health check |
 | GET | /api/docs | Swagger docs (development only) |
 
-All `/api/history` routes require an `X-Device-Id` header and only return or delete that device's entries.
+Analysis history is not stored on the server. The frontend keeps the last 20 analyses in the browser's localStorage (`frontend/src/shared/services/history.ts`).
 
 ## Environment Variables
 
