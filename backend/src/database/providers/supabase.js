@@ -14,7 +14,7 @@ async function init() {
     realtime: { transport: WebSocket },
   });
 
-  const { error } = await client.from('history').select('id').limit(1);
+  const { error } = await client.from('analyses').select('analyses_id').limit(1);
   if (error && error.code === '42P01') {
     logger.error('Supabase tables missing — run the migration in Supabase SQL Editor', {
       file: 'backend/src/database/supabase-migration.sql',
@@ -29,40 +29,6 @@ async function init() {
 async function query(_sql, _params = []) {
   logger.warn('Supabase provider does not support raw SQL queries');
   return { rows: [] };
-}
-
-async function getHistory(deviceId) {
-  const { data, error } = await client
-    .from('history')
-    .select('*')
-    .eq('deviceId', deviceId)
-    .order('timestamp', { ascending: false });
-
-  if (error) {
-    logger.error('Supabase history fetch error', { err: error.message });
-    return [];
-  }
-
-  return (data || []).map(row => {
-    if (row.fullResult && typeof row.fullResult === 'string') {
-      try { row.fullResult = JSON.parse(row.fullResult); } catch { /* ignore */ }
-    }
-    return row;
-  });
-}
-
-async function addHistory(entry) {
-  const payload = {
-    ...entry,
-    fullResult: entry.fullResult ? JSON.stringify(entry.fullResult) : null,
-  };
-  const { error } = await client.from('history').insert([payload]);
-  if (error) logger.error('Supabase history insert error', { err: error.message });
-}
-
-async function clearHistory(deviceId) {
-  const { error } = await client.from('history').delete().eq('deviceId', deviceId);
-  if (error) logger.error('Supabase history clear error', { err: error.message });
 }
 
 async function trackAnalysis(deviceId) {
@@ -157,4 +123,4 @@ async function getStats() {
 
 function close() { /* Supabase has no local resources to close */ }
 
-module.exports = { name: 'supabase', init, query, getHistory, addHistory, clearHistory, trackAnalysis, trackDownload, getStats, close };
+module.exports = { name: 'supabase', init, query, trackAnalysis, trackDownload, getStats, close };

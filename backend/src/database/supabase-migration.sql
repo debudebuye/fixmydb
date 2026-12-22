@@ -8,22 +8,10 @@ CREATE TABLE IF NOT EXISTS public._migrations (
   applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- History table
-CREATE TABLE IF NOT EXISTS public.history (
-  id TEXT PRIMARY KEY,
-  timestamp TEXT NOT NULL,
-  "healthScore" REAL,
-  "tablesFound" INTEGER,
-  "issuesCount" INTEGER,
-  "recommendationsCount" INTEGER,
-  "sqlPreview" TEXT,
-  dialect TEXT,
-  "fullResult" TEXT,
-  "deviceId" TEXT
-);
-
-CREATE INDEX IF NOT EXISTS idx_history_timestamp
-  ON public.history("timestamp" DESC);
+-- Analysis history is no longer stored on the server: it lives in each user's
+-- browser (localStorage). Older installs may still have a public.history table
+-- holding schema previews. Once you no longer need it, remove it with:
+--   DROP TABLE IF EXISTS public.history;
 
 -- Analytics table (tracks schema analyses)
 CREATE TABLE IF NOT EXISTS public.analyses (

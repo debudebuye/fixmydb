@@ -20,7 +20,6 @@ const analyzeRoutes = require('./features/analyze/routes');
 const schemaRoutes = require('./features/schema/routes');
 const uploadRoutes = require('./features/upload/routes');
 const statsRoutes = require('./features/stats/routes');
-const historyRoutes = require('./features/history/routes');
 
 const app = express();
 const isProduction = process.env.NODE_ENV === 'production';
@@ -135,14 +134,12 @@ app.use('/api/v1/analyze', analyzeRoutes);
 app.use('/api/v1/schema', schemaRoutes);
 app.use('/api/v1/upload', uploadRoutes);
 app.use('/api/v1/stats', statsRoutes);
-app.use('/api/v1/history', historyRoutes);
 
 // ── Backward-compatible /api/* aliases (redirect to v1) ──
 app.use('/api/analyze', (req, res) => res.redirect(301, `/api/v1/analyze${req.url}`));
 app.use('/api/schema', (req, res) => res.redirect(301, `/api/v1/schema${req.url}`));
 app.use('/api/upload', (req, res) => res.redirect(301, `/api/v1/upload${req.url}`));
 app.use('/api/stats', (req, res) => res.redirect(301, `/api/v1/stats${req.url}`));
-app.use('/api/history', (req, res) => res.redirect(301, `/api/v1/history${req.url}`));
 
 // ── Root + health ──
 app.get('/', (req, res) => {

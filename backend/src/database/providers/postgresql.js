@@ -19,33 +19,6 @@ async function query(sql, params = []) {
   return { rows: result.rows };
 }
 
-async function getHistory(deviceId) {
-  const { rows } = await pool.query('SELECT * FROM history WHERE "deviceId" = $1 ORDER BY timestamp DESC', [deviceId]);
-  return rows.map(row => {
-    if (row.fullResult && typeof row.fullResult === 'string') {
-      try { row.fullResult = JSON.parse(row.fullResult); } catch { /* ignore */ }
-    }
-    return row;
-  });
-}
-
-async function addHistory(entry) {
-  await pool.query(
-    `INSERT INTO history (id, timestamp, "healthScore", "tablesFound", "issuesCount", "recommendationsCount", "sqlPreview", dialect, "fullResult", "deviceId")
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-    [
-      entry.id, entry.timestamp, entry.healthScore ?? null, entry.tablesFound ?? null,
-      entry.issuesCount ?? null, entry.recommendationsCount ?? null, entry.sqlPreview ?? null,
-      entry.dialect ?? null, entry.fullResult ? JSON.stringify(entry.fullResult) : null,
-      entry.deviceId ?? null,
-    ]
-  );
-}
-
-async function clearHistory(deviceId) {
-  await pool.query('DELETE FROM history WHERE "deviceId" = $1', [deviceId]);
-}
-
 async function trackAnalysis(deviceId) {
   const { v4: uuidv4 } = require('uuid');
   const analysesId = uuidv4();
@@ -89,4 +62,4 @@ function close() {
   if (pool) pool.end().catch(() => {});
 }
 
-module.exports = { name: 'postgresql', init, query, getHistory, addHistory, clearHistory, trackAnalysis, trackDownload, getStats, close };
+module.exports = { name: 'postgresql', init, query, trackAnalysis, trackDownload, getStats, close };

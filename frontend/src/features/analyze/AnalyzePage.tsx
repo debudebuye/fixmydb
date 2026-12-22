@@ -57,6 +57,7 @@ export default function AnalyzePage() {
       setProcessStep('done');
       setResult(data);
       setIsLoading(false);
+      // Saved in this browser only (localStorage), never on the server.
       addToHistory({
         healthScore: data.healthScore,
         tablesFound: data.meta.tablesFound,
@@ -64,6 +65,8 @@ export default function AnalyzePage() {
         recommendationsCount: data.recommendations.length,
         sqlPreview: sql.slice(0, 200),
         dialect,
+        analysisMode,
+        fullResult: data,
       });
       setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' }), 100);
     } catch (err: unknown) {

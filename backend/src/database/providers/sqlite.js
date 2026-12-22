@@ -99,35 +99,6 @@ async function query(sql, params = []) {
   return { rows: [] };
 }
 
-async function getHistory(deviceId) {
-  const { rows } = await selectAll('SELECT * FROM history WHERE deviceId = ? ORDER BY timestamp DESC', [deviceId]);
-  return rows.map(row => {
-    if (row.fullResult && typeof row.fullResult === 'string') {
-      try { row.fullResult = JSON.parse(row.fullResult); } catch { /* ignore */ }
-    }
-    return row;
-  });
-}
-
-async function addHistory(entry) {
-  runQuery(
-    `INSERT INTO history (id, timestamp, healthScore, tablesFound, issuesCount, recommendationsCount, sqlPreview, dialect, fullResult, deviceId)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      entry.id, entry.timestamp, entry.healthScore ?? null, entry.tablesFound ?? null,
-      entry.issuesCount ?? null, entry.recommendationsCount ?? null, entry.sqlPreview ?? null,
-      entry.dialect ?? null, entry.fullResult ? JSON.stringify(entry.fullResult) : null,
-      entry.deviceId ?? null,
-    ]
-  );
-  scheduleSave();
-}
-
-async function clearHistory(deviceId) {
-  runQuery('DELETE FROM history WHERE deviceId = ?', [deviceId]);
-  scheduleSave();
-}
-
 async function trackAnalysis(deviceId) {
   const { v4: uuidv4 } = require('uuid');
   const analysesId = uuidv4();
@@ -180,4 +151,4 @@ function close() {
   }
 }
 
-module.exports = { name: 'sqlite', init, query, getHistory, addHistory, clearHistory, trackAnalysis, trackDownload, getStats, close };
+module.exports = { name: 'sqlite', init, query, trackAnalysis, trackDownload, getStats, close };
