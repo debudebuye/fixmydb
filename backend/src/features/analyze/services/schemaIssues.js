@@ -33,7 +33,8 @@ function shouldSuggestDomainConstraint(colName, colType, _tableNameLower, table)
 function shouldSuggestNumericType(colName, colType, _tableNameLower) {
   const moneyColumns = new Set(['amount', 'balance', 'price', 'stake', 'odds', 'fee', 'payout', 'total', 'deposit', 'withdrawal']);
   if (!moneyColumns.has(colName)) return false;
-  return !/NUMERIC|DECIMAL|DOUBLE|REAL|FLOAT|MONEY|INT|BIGINT|SMALLINT|SERIAL|BIGSERIAL/.test(colType);
+  // Floating-point types (FLOAT, DOUBLE, REAL) are deliberately not accepted: they round money values.
+  return !/NUMERIC|DECIMAL|MONEY|INT|BIGINT|SMALLINT|SERIAL|BIGSERIAL/.test(colType);
 }
 
 function shouldSuggestTimestampType(colName, colType, _tableNameLower) {

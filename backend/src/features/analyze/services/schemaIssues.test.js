@@ -83,6 +83,10 @@ describe('shouldSuggestNumericType', () => {
     expect(shouldSuggestNumericType('amount', 'VARCHAR', '')).toBe(true);
   });
 
+  it.each(['FLOAT', 'DOUBLE PRECISION', 'REAL'])('flags money stored as floating-point %s', (type) => {
+    expect(shouldSuggestNumericType('amount', type, '')).toBe(true);
+  });
+
   it('skips if type is already numeric', () => {
     expect(shouldSuggestNumericType('amount', 'DECIMAL', '')).toBe(false);
     expect(shouldSuggestNumericType('amount', 'INTEGER', '')).toBe(false);
