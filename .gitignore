@@ -44,3 +44,4 @@ backend/stdout.txt
 # Misc
 *.tgz
 .cache/
+.freebuff/project-id
