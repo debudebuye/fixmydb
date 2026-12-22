@@ -41,7 +41,7 @@ router.post('/', extractApiKeyFromHeader, validate(schemas.analyze), async (req,
       });
     }
 
-    const analysis = analyzeSchema(schema, { mode: analysisMode });
+    const analysis = analyzeSchema(schema, { mode: analysisMode, source: prisma ? 'prisma' : 'sql' });
     const domainAnalysis = analyzeDomain(schema);
     const normalization = analyzeNormalization(schema, analysis.tablePatterns, { mode: analysisMode });
     const erDiagram = generateERDiagram(schema);

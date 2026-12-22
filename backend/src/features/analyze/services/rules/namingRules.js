@@ -1,7 +1,9 @@
 const { toSnakeCase } = require('./helpers');
 
-function namingRules(table) {
+function namingRules(table, context = {}) {
   const issues = [];
+  // camelCase is the idiomatic Prisma style, so snake_case advice would only be noise there.
+  if (context.source === 'prisma') return { issues };
 
   for (const column of table.columns) {
     if (!column.name || typeof column.name !== 'string') continue;

@@ -18,7 +18,8 @@ function analyzeSchema(schema, options = {}) {
     });
   }
 
-  const context = { tables, relationships, tablePatterns, patterns, mode };
+  const source = options.source === 'prisma' ? 'prisma' : 'sql';
+  const context = { tables, relationships, tablePatterns, patterns, mode, source };
 
   for (const table of tables) {
     const result = runTableRules(table, context);

@@ -16,6 +16,12 @@ describe('namingRules', () => {
     expect(result.issues).toHaveLength(0);
   });
 
+  it('does not flag camelCase in Prisma schemas, where it is idiomatic', () => {
+    const t = makeTable('User', [makeColumn('createdAt'), makeColumn('organizationId')]);
+    const result = run(t, { source: 'prisma' });
+    expect(result.issues).toHaveLength(0);
+  });
+
   it('handles empty columns', () => {
     const t = makeTable('empty', []);
     const result = run(t);
