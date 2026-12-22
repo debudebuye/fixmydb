@@ -22,7 +22,23 @@ describe('GET /api/schema/examples', () => {
       expect(example).toHaveProperty('description');
       expect(example).toHaveProperty('sql');
       expect(typeof example.sql).toBe('string');
-      expect(example.sql).toContain('CREATE TABLE');
+      expect(example.sql).toMatch(/CREATE TABLE|^\s*model \w+ \{/m);
     }
+  });
+
+  it('every example parses into at least one table', async () => {
+    const { parseSQLSchema } = require('../../shared/utils/sqlParser');
+    const { isPrismaSchema, parsePrismaSchema } = require('../../shared/utils/prismaParser');
+    const res = await request(app).get('/api/schema/examples');
+    for (const example of res.body.data) {
+      const schema = isPrismaSchema(example.sql) ? parsePrismaSchema(example.sql) : parseSQLSchema(example.sql);
+      expect(schema.tables.length, example.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('includes a Prisma example', async () => {
+    const { isPrismaSchema } = require('../../shared/utils/prismaParser');
+    const res = await request(app).get('/api/schema/examples');
+    expect(res.body.data.some(e => isPrismaSchema(e.sql))).toBe(true);
   });
 });

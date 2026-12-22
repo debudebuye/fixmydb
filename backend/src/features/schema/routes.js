@@ -110,6 +110,55 @@ CREATE TABLE likes (
 CREATE INDEX idx_posts_user_id ON posts(user_id);
 CREATE INDEX idx_likes_post_id ON likes(post_id);`,
     },
+    {
+      id: 'prisma-saas',
+      name: 'Prisma SaaS (Prisma)',
+      description: 'Prisma schema with money stored as Float and unindexed relations',
+      sql: `datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Plan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+model Organization {
+  id        Int            @id @default(autoincrement())
+  name      String
+  plan      Plan           @default(FREE)
+  createdAt DateTime       @default(now())
+  members   Membership[]
+  invoices  Invoice[]
+}
+
+model User {
+  id          Int          @id @default(autoincrement())
+  email       String       @unique
+  name        String?
+  memberships Membership[]
+}
+
+model Membership {
+  id             Int          @id @default(autoincrement())
+  role           String
+  userId         Int
+  organizationId Int
+  user           User         @relation(fields: [userId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id])
+}
+
+model Invoice {
+  id             Int          @id @default(autoincrement())
+  amount         Float
+  status         String
+  organizationId Int
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime     @default(now())
+}`,
+    },
   ];
 
   sendSuccess(res, examples);
